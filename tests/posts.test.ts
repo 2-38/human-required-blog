@@ -14,6 +14,11 @@ describe("posts", () => {
     expect(posts[0]).not.toHaveProperty("body");
   });
 
+  it("rejects misspelled slugs instead of silently opening a different article", () => {
+    expect(() => getPostBySlug("machines-write-humans-read!")).toThrow("Post not found");
+    expect(() => getPostBySlug("machines-write- humans-read")).toThrow("Post not found");
+  });
+
   it("loads a full post body by slug for verified humans", () => {
     const post = getPostBySlug("machines-write-humans-read");
 

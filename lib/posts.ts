@@ -20,8 +20,8 @@ export type FullPost = PostMeta & {
 };
 
 function readPostFile(slug: string) {
-  const safeSlug = slug.replace(/[^a-z0-9-]/gi, "");
-  const filePath = path.join(POSTS_DIR, `${safeSlug}.md`);
+  if (!/^[a-z0-9-]+$/i.test(slug)) throw new Error(`Post not found: ${slug}`);
+  const filePath = path.join(POSTS_DIR, `${slug}.md`);
   if (!fs.existsSync(filePath)) throw new Error(`Post not found: ${slug}`);
   return fs.readFileSync(filePath, "utf8");
 }

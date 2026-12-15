@@ -26,6 +26,19 @@ describe("posts", () => {
     expect(post.body).toContain("human-only reading space");
   });
 
+  it("preserves article links and image descriptions without leaking a referrer", async () => {
+    const html = await renderMarkdownToHtml(
+      "[Source](https://example.org/?a=1&b=2)\n\n![Chart of weekly visits](/chart.png)",
+    );
+
+    const link = html.match(/<a\s[^>]*>/)?.[0];
+    const image = html.match(/<img\s[^>]*>/)?.[0];
+    expect(link).toContain(' href="https://example.org/?a=1&amp;b=2"');
+    expect(link).toContain(' rel="noopener noreferrer"');
+    expect(image).toContain(' src="/chart.png"');
+    expect(image).toContain(' alt="Chart of weekly visits"');
+  });
+
   it("renders markdown to sanitized html for the article view", async () => {
     const html = await renderMarkdownToHtml(
       "# Hello Human\n\nThis is **verified**.\n\n<script>alert('xss')</script>\n\n<img src=x onerror=alert(1)>",

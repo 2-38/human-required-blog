@@ -31,10 +31,12 @@ describe("posts", () => {
       "[Source](https://example.org/?a=1&b=2)\n\n![Chart of weekly visits](/chart.png)",
     );
 
-    expect(html).toContain('href="https://example.org/?a=1&amp;b=2"');
-    expect(html).toContain('rel="noopener noreferrer"');
-    expect(html).toContain('src="/chart.png"');
-    expect(html).toContain('alt="Chart of weekly visits"');
+    const link = html.match(/<a\s[^>]*>/)?.[0];
+    const image = html.match(/<img\s[^>]*>/)?.[0];
+    expect(link).toContain(' href="https://example.org/?a=1&amp;b=2"');
+    expect(link).toContain(' rel="noopener noreferrer"');
+    expect(image).toContain(' src="/chart.png"');
+    expect(image).toContain(' alt="Chart of weekly visits"');
   });
 
   it("renders markdown to sanitized html for the article view", async () => {

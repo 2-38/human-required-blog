@@ -33,6 +33,21 @@ describe("canonical domain redirect", () => {
     );
   });
 
+  it("uses only the first forwarded host and ignores its port and case", () => {
+    const request = new NextRequest("http://127.0.0.1:3000/posts/example?tag=a&tag=b", {
+      headers: {
+        "x-forwarded-host": "Human-Required-Blog.Ninomiya.Run:443, proxy.example",
+      },
+    });
+
+    const response = proxy(request);
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(
+      "https://human-required-blog.2-38.com/posts/example?tag=a&tag=b",
+    );
+  });
+
   it("does not redirect the canonical hostname", () => {
     const request = new NextRequest("https://human-required-blog.2-38.com/");
 

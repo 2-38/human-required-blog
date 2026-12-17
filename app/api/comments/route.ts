@@ -9,13 +9,26 @@ export function buildPostCommentsUrl(_request: Request, slug: string) {
 }
 
 function redirectToPost(request: Request, slug: string, status = 303) {
-  return NextResponse.redirect(buildPostCommentsUrl(request, slug), status);
+  return new NextResponse(null, {
+    status,
+    headers: { location: buildPostCommentsUrl(request, slug) },
+  });
 }
 
 export async function POST(request: Request) {
-  const form = await request.formData();
-  const slug = String(form.get("slug") || "");
-  const body = String(form.get("body") || "");
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return new NextResponse("Invalid form submission", { status: 400 });
+  }
+  const rawSlug = form.get("slug");
+  const rawBody = form.get("body");
+  if (typeof rawSlug !== "string" || typeof rawBody !== "string") {
+    return new NextResponse("Invalid form submission", { status: 400 });
+  }
+  const slug = rawSlug;
+  const body = rawBody;
 
   try {
     getPostBySlug(slug);

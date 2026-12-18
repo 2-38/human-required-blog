@@ -37,6 +37,14 @@ describe("human session tokens", () => {
     expect(verifyHumanSessionToken(tampered, { secret, now: 1_700_000_010 })).toBeNull();
   });
 
+  it("accepts a session up to the last second before expiry and rejects it at expiry", () => {
+    const now = 1_700_000_000;
+    const token = createHumanSessionToken({ nullifierHash: "0xabc", secret, now, maxAgeSeconds: 10 });
+
+    expect(verifyHumanSessionToken(token, { secret, now: now + 9 })?.nullifierHash).toBe("0xabc");
+    expect(verifyHumanSessionToken(token, { secret, now: now + 10 })).toBeNull();
+  });
+
   it("rejects expired tokens", () => {
     const token = createHumanSessionToken({
       nullifierHash: "0xabc",

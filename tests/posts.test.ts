@@ -26,6 +26,12 @@ describe("posts", () => {
     expect(post.body).toContain("human-only reading space");
   });
 
+  it("preserves Markdown link tooltips alongside their destinations", async () => {
+    const html = await renderMarkdownToHtml('[Reference](/guide "Guide to comments")');
+    expect(html).toContain(' href="/guide"');
+    expect(html).toContain(' title="Guide to comments"');
+  });
+
   it("preserves article links and image descriptions without leaking a referrer", async () => {
     const html = await renderMarkdownToHtml(
       "[Source](https://example.org/?a=1&b=2)\n\n![Chart of weekly visits](/chart.png)",

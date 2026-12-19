@@ -58,7 +58,7 @@ export async function renderMarkdownToHtml(markdown: string) {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img", "h1", "h2"]),
     allowedAttributes: {
       ...sanitizeHtml.defaults.allowedAttributes,
-      a: ["href", "name", "target", "rel"],
+      a: ["href", "name", "target", "rel", "title"],
       img: ["src", "alt", "title"],
     },
     allowedSchemes: ["http", "https", "mailto"],

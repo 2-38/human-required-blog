@@ -4,39 +4,60 @@ import { COOKIE_NAME, getWorldConfig, HUMAN_ACTION, SESSION_MAX_AGE_SECONDS } fr
 
 type VerifyBody = {
   idkitResponse?: unknown;
-  rp_id?: string;
-  devBypassCode?: string;
+  rp_id?: unknown;
+  devBypassCode?: unknown;
 };
 
-function extractNullifier(payload: any) {
-  return (
-    payload?.nullifier_hash ||
-    payload?.nullifier ||
-    payload?.responses?.[0]?.nullifier ||
-    payload?.responses?.[0]?.nullifier_hash ||
-    ""
-  );
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function extractNullifier(payload: unknown) {
+  if (!isPlainObject(payload)) return "";
+  const firstResponse = Array.isArray(payload.responses) ? payload.responses[0] : undefined;
+  const candidates = [
+    payload.nullifier_hash,
+    payload.nullifier,
+    isPlainObject(firstResponse) ? firstResponse.nullifier : undefined,
+    isPlainObject(firstResponse) ? firstResponse.nullifier_hash : undefined,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim()) return candidate;
+  }
+  return "";
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json()) as VerifyBody;
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return new NextResponse("Invalid JSON body", { status: 400 });
+  }
+  if (!isPlainObject(rawBody)) {
+    return new NextResponse("Invalid JSON body", { status: 400 });
+  }
+  const body = rawBody as VerifyBody;
   const config = getWorldConfig();
   let nullifierHash = "";
 
   if (config.devBypass && body.devBypassCode === "human") {
     nullifierHash = "dev-human";
   } else {
-    const rpId = body.rp_id || config.rpId;
+    const rpId = config.rpId;
     if (!rpId) return new NextResponse("Missing WORLD_RP_ID", { status: 500 });
-    if (!body.idkitResponse) return new NextResponse("Missing IDKit response", { status: 400 });
+    if (body.rp_id !== undefined && body.rp_id !== rpId) {
+      return new NextResponse("Invalid WORLD_RP_ID", { status: 400 });
+    }
+    if (!isPlainObject(body.idkitResponse)) return new NextResponse("Missing IDKit response", { status: 400 });
 
     const verifyPayload = {
-      ...(body.idkitResponse as Record<string, unknown>),
+      ...body.idkitResponse,
       action: HUMAN_ACTION,
       environment: config.environment,
     };
 
-    const verifyResponse = await fetch(`https://developer.world.org/api/v4/verify/${rpId}`, {
+    const verifyResponse = await fetch(`https://developer.world.org/api/v4/verify/${encodeURIComponent(rpId)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(verifyPayload),

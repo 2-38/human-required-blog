@@ -43,9 +43,7 @@ describe("canonical domain redirect", () => {
     const response = proxy(request);
 
     expect(response.status).toBe(308);
-    expect(response.headers.get("location")).toBe(
-      "https://human-required-blog.2-38.com/posts/example?tag=a&tag=b",
-    );
+    expect(response.headers.get("location")).toBe("https://human-required-blog.2-38.com/posts/example?tag=a&tag=b");
   });
 
   it("does not redirect the canonical hostname", () => {
@@ -55,5 +53,27 @@ describe("canonical domain redirect", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("never redirects to an external host on scheme-relative or backslash-prefixed paths", () => {
+    const doubleSlash = new NextRequest("https://human-required-blog.ninomiya.run//evil.example/phish?x=1");
+    const doubleSlashRes = proxy(doubleSlash);
+    expect(doubleSlashRes.status).toBe(308);
+    expect(doubleSlashRes.headers.get("location")).toBe("https://human-required-blog.2-38.com/evil.example/phish?x=1");
+
+    const forwardedDoubleSlash = new NextRequest("http://127.0.0.1:3000///evil.example/a/b", {
+      headers: { "x-forwarded-host": "human-required-blog.ninomiya.run" },
+    });
+    const forwardedRes = proxy(forwardedDoubleSlash);
+    expect(forwardedRes.status).toBe(308);
+    expect(forwardedRes.headers.get("location")).toBe("https://human-required-blog.2-38.com/evil.example/a/b");
+
+    const backslashPath = new NextRequest("http://127.0.0.1:3000/posts", {
+      headers: { "x-forwarded-host": "human-required-blog.ninomiya.run" },
+    });
+    Object.defineProperty(backslashPath.nextUrl, "pathname", { value: "/\\evil.example/phish" });
+    const backslashRes = proxy(backslashPath);
+    expect(backslashRes.status).toBe(308);
+    expect(backslashRes.headers.get("location")).toBe("https://human-required-blog.2-38.com/evil.example/phish");
   });
 });
